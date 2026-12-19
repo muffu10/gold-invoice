@@ -1,0 +1,165 @@
+{% extends "invoices/base.html" %}
+{% block title %}New invoice{% endblock %}
+{% block head %}
+<style>
+  .item { border:1px solid var(--line); border-radius:6px; padding:12px; margin-bottom:12px; background:#fcfbf8; }
+  .item .grid { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
+  .mc { font-weight:600; padding-top:10px; }
+  .totals { display:flex; flex-wrap:wrap; gap:18px; font-weight:600; }
+  .rate-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>New invoice</h1>
+{% if error %}<div class="err">{{ error }}{% if rows %} Civil ID photos need to be chosen again.{% endif %}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" id="invoice-form">{% csrf_token %}
+  <div class="card">
+    <div class="grid">
+      <div><label for="customer_name">Customer name</label><input id="customer_name" name="customer_name" value="{{ p.customer_name }}" required></div>
+      <div><label for="phone">Phone</label><input id="phone" name="phone" inputmode="tel" value="{{ p.phone }}" required></div>
+      <div><label for="civil_id">Civil ID</label><input id="civil_id" name="civil_id" inputmode="numeric" value="{{ p.civil_id }}" required></div>
+      <div><label for="nationality">Nationality</label><input id="nationality" name="nationality" value="{{ p.nationality|default:'KWT' }}" required></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="rate-bar">
+      <strong>Items</strong>
+      <span id="rate-status" class="muted">Loading gold rate…</span>
+      <button type="button" class="alt" id="refresh-rate">Refresh rate</button>
+    </div>
+    <div id="items" style="margin-top:12px"></div>
+    <button type="button" class="alt" id="add-item">Add item</button>
+    <div class="totals" style="margin-top:14px">
+      <span>Total weight: <span id="t-weight">0.000</span> g</span>
+      <span>Net total: <span id="t-total">0.000</span> KD</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label for="payment_method">Payment method</label>
+        <select id="payment_method" name="payment_method" required>
+          <option value="">Choose…</option>
+          {% for v, l in methods %}<option value="{{ v }}" {% if p.payment_method == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select></div>
+      <div><label for="sales_by">Sales by</label><input id="sales_by" name="sales_by" value="{{ p.sales_by }}"></div>
+      <div><label for="beneficiary">Beneficiary (المستفيد الفعلي)</label><input id="beneficiary" name="beneficiary" value="{{ p.beneficiary }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label for="id_front">Civil ID, front</label><input id="id_front" type="file" name="id_front" accept="image/*"></div>
+      <div><label for="id_back">Civil ID, back</label><input id="id_back" type="file" name="id_back" accept="image/*"></div>
+    </div>
+  </div>
+
+  <button type="submit">Save invoice</button>
+</form>
+
+{{ rows|json_script:"rows-data" }}
+{{ karats|json_script:"karats-data" }}
+{% verbatim %}
+<script>
+(function () {
+  const karats = JSON.parse(document.getElementById('karats-data').textContent);
+  const initialRows = JSON.parse(document.getElementById('rows-data').textContent);
+  const box = document.getElementById('items');
+  const status = document.getElementById('rate-status');
+  let rates = {};
+
+  const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+  const f3 = n => n.toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+  function rowHtml() {
+    return `
+    <div class="item">
+      <div class="grid">
+        <div style="grid-column:1/-1"><label>Description</label><input name="description" required></div>
+        <div><label>Qty</label><input name="qty" type="number" min="1" step="1" value="1" required></div>
+        <div><label>Karat</label><select name="karat" required><option value="">Choose…</option>${karats.map(k => `<option>${k}</option>`).join('')}</select></div>
+        <div><label>Gold weight (g)</label><input name="weight" type="number" step="0.5" min="0" inputmode="decimal" required></div>
+        <div><label>Gold rate (KD/g)</label><input name="rate" type="number" step="0.001" min="0" inputmode="decimal" required></div>
+        <div><label>Stone weight</label><input name="stone_weight" type="number" step="0.01" min="0" value="0"></div>
+        <div><label>Stone amount (KD)</label><input name="stone_amount" type="number" step="0.001" min="0" value="0"></div>
+        <div><label>Total amount (KD)</label><input name="total" type="number" step="0.001" min="0" inputmode="decimal" required></div>
+        <div><label>Making charge (KD/g)</label><div class="mc">0.000</div></div>
+      </div>
+      <button type="button" class="alt remove" style="margin-top:10px">Remove item</button>
+    </div>`;
+  }
+
+  function field(row, name) { return row.querySelector(`[name="${name}"]`); }
+
+  function applyRate(row) {
+    const rate = field(row, 'rate');
+    if (rate.dataset.manual === '1') return;
+    const r = rates[field(row, 'karat').value];
+    if (r) rate.value = r;
+  }
+
+  function recalc() {
+    let w = 0, t = 0;
+    box.querySelectorAll('.item').forEach(row => {
+      const weight = num(field(row, 'weight').value), rate = num(field(row, 'rate').value);
+      const stone = num(field(row, 'stone_amount').value), total = num(field(row, 'total').value);
+      const mc = weight > 0 ? (total - stone - weight * rate) / weight : 0;
+      const el = row.querySelector('.mc');
+      el.textContent = mc.toFixed(3);
+      el.style.color = mc < 0 ? '#a32' : '';
+      w += weight; t += total;
+    });
+    document.getElementById('t-weight').textContent = w.toFixed(3);
+    document.getElementById('t-total').textContent = f3(t);
+  }
+
+  function addRow(v) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = rowHtml().trim();
+    const row = wrap.firstChild;
+    if (v) {
+      const map = { description:'description', qty:'qty', karat:'karat', weight:'weight', rate:'rate',
+                    stone_weight:'stone_weight', stone_amount:'stone_amount', total:'total' };
+      Object.keys(map).forEach(k => { if (v[k] !== undefined) field(row, map[k]).value = v[k]; });
+      if (v.rate) field(row, 'rate').dataset.manual = '1';
+    }
+    row.addEventListener('input', e => {
+      if (e.target.name === 'rate') e.target.dataset.manual = '1';
+      recalc();
+    });
+    row.addEventListener('change', e => {
+      if (e.target.name === 'karat') { field(row, 'rate').dataset.manual = ''; applyRate(row); recalc(); }
+    });
+    row.querySelector('.remove').addEventListener('click', () => {
+      if (box.querySelectorAll('.item').length > 1) { row.remove(); recalc(); }
+    });
+    box.appendChild(row);
+    applyRate(row);
+    recalc();
+  }
+
+  async function loadRates(refresh) {
+    status.textContent = 'Loading gold rate…';
+    try {
+      const res = await fetch('/api/rates/' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Rate unavailable');
+      rates = data.rates;
+      status.textContent = 'Rate updated ' + data.fetched_at + '. You can still edit the rate on each item.';
+      box.querySelectorAll('.item').forEach(row => { if (refresh) field(row, 'rate').dataset.manual = ''; applyRate(row); });
+      recalc();
+    } catch (err) {
+      status.textContent = 'Could not load the gold rate. Enter the rate by hand.';
+    }
+  }
+
+  document.getElementById('add-item').addEventListener('click', () => addRow());
+  document.getElementById('refresh-rate').addEventListener('click', () => loadRates(true));
+
+  if (initialRows.length) initialRows.forEach(addRow); else addRow();
+  loadRates(false);
+})();
+</script>
+{% endverbatim %}
+{% endblock %}

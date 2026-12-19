@@ -1,0 +1,170 @@
+{% extends "invoices/base.html" %}
+{% load static %}
+{% block title %}Invoice {{ inv.number }}{% endblock %}
+{% block head %}
+<style>
+  .sheet { background:#fff; color:#000; max-width:794px; margin:0 auto; padding:22px 26px; border:1px solid var(--line); font:12px/1.35 "Times New Roman",Georgia,"Noto Naskh Arabic",serif; }
+  .sheet * { box-sizing:border-box; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .head .en { font-weight:bold; font-size:11px; max-width:36%; }
+  .head .en h2 { margin:0 0 6px; font-size:19px; line-height:1.15; }
+  .head .ar { text-align:right; direction:rtl; font-weight:bold; font-size:11px; max-width:36%; }
+  .head .ar h2 { margin:0 0 6px; font-size:24px; }
+  .head .mid { text-align:center; align-self:flex-end; }
+  .head .mid .logo { display:block; margin:0 auto 6px; height:64px; width:auto; }
+  .head .mid .ar-t { font-size:19px; font-weight:bold; direction:rtl; }
+  .head .mid .en-t { font-size:21px; font-weight:bold; border-bottom:2px solid #000; display:inline-block; }
+  table.t { width:100%; border-collapse:collapse; }
+  .box { border:1px solid #000; }
+  .info { display:flex; gap:10px; margin-top:16px; }
+  .info .box { flex:1; padding:6px 8px; }
+  .info .row { display:flex; justify-content:space-between; gap:8px; font-weight:bold; padding:3px 0; }
+  .info .row .l { width:22%; } .info .row .v { flex:1; } .info .row .a { direction:rtl; text-align:right; width:25%; }
+  table.items { margin-top:10px; border:1px solid #000; }
+  table.items th, table.items td { border-left:1px solid #000; padding:4px 5px; text-align:center; }
+  table.items th:first-child, table.items td:first-child { border-left:0; }
+  table.items thead th { border-bottom:1px solid #000; font-size:10px; line-height:1.2; }
+  table.items td.d { text-align:left; font-weight:bold; }
+  table.items td { font-weight:bold; }
+  table.items tr.fill td { height:20px; }
+  table.items tr.tot td { background:#ddd; border-top:1px solid #000; }
+  .net { display:flex; border:1px solid #000; border-top:0; font-weight:bold; }
+  .net > div { padding:6px 8px; }
+  .net .lbl { width:22%; text-align:center; border-right:1px solid #000; }
+  .net .w { flex:1; border-right:1px solid #000; }
+  .net .n { width:15%; text-align:right; }
+  .notes { direction:rtl; text-align:right; font-weight:bold; margin:12px 0 8px; font-size:11px; }
+  .notes div { margin:6px 0; }
+  .pay { border:1px solid #000; text-align:center; font-weight:bold; padding:5px; }
+  .by { text-align:right; font-weight:bold; margin-top:10px; font-size:11px; }
+  .kyc { display:flex; gap:20px; margin-top:12px; }
+  .kyc .ids { width:30%; display:flex; flex-direction:column; gap:10px; }
+  .kyc .ids img { width:100%; border:1px solid #ccc; }
+  .kyc .form { flex:1; font-size:12px; }
+  .kyc h3 { text-align:center; text-decoration:underline; margin:4px 0 14px; font-size:13px; }
+  .kyc .q { margin:12px 0 4px; }
+  .kyc .opts { display:flex; flex-wrap:wrap; gap:4px 24px; }
+  .kyc .opts span { min-width:42%; }
+  .kyc .conf { text-align:center; font-weight:bold; margin-top:18px; }
+  .sign { display:flex; justify-content:space-between; margin-top:70px; font-weight:bold; font-size:11px; }
+  .sign div { width:30%; border-top:1px solid #999; text-align:center; padding-top:4px; }
+  .ar { direction:rtl; }
+  .actions { max-width:794px; margin:0 auto 12px; display:flex; gap:8px; flex-wrap:wrap; }
+  @media (max-width:640px) { .sheet { overflow-x:auto; min-width:0; } .sheet > * { min-width:700px; } }
+  @media print {
+    @page { size:A4; margin:8mm; }
+    body { background:#fff; }
+    header.top, .actions { display:none !important; }
+    main { padding:0; max-width:none; }
+    .sheet { border:0; padding:0; max-width:none; }
+    .sheet > * { min-width:0 !important; }
+    table.items tr.tot td { background:#ddd !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+
+{% endblock %}
+{% block content %}
+<div class="actions">
+  <button type="button" onclick="window.print()">Print or save as PDF</button>
+  <a class="btn alt" href="{% url 'invoice_create' %}">New invoice</a>
+  <a class="btn alt" href="{% url 'invoice_list' %}">All invoices</a>
+</div>
+
+<div class="sheet">
+  <div class="head">
+    <div class="en">
+      <h2>NEW MILLENIUM<br>JEWELLERY</h2>
+      Office No.G . 11<br>KUWAIT - SALHIYA TOWER - OPP.G.P.O -<br>FAHAD AL SALEM ST,<br>, Tel : 22409099<br>C.R. No.441432
+    </div>
+    <div class="mid"><img class="logo" src="{% static 'invoices/logo.png' %}" alt="New Millenium Jewellery"><div class="ar-t">فاتورة المبيعات</div><div class="en-t">SALE INVOICE</div></div>
+    <div class="ar">
+      <h2>مجوهرات الألفية الجديدة</h2>
+      , محل رقم : ١١<br>شارع - OPP.G.P.O - الكويت - برج الصالحية<br>فهد السالم,<br>, تلفون : ٢٢٤٠٩٠٩٩<br>رقم السجل التجاري : ٤٤١٤٣٢
+    </div>
+  </div>
+
+  <div class="info">
+    <div class="box">
+      <div class="row"><span class="l">Name</span><span class="v">{{ inv.customer_name }}</span><span class="a">اسم العميل</span></div>
+      <div class="row"><span class="l">Phone</span><span class="v">{{ inv.phone }}</span><span class="a">رقم الهاتف</span></div>
+      <div class="row"><span class="l">Civil ID/CR.No.</span><span class="v">{{ inv.civil_id }}</span><span class="a">رقم المدنية</span></div>
+      <div class="row"><span class="l">Nationality</span><span class="v">{{ inv.nationality }}</span><span class="a">جنسية</span></div>
+    </div>
+    <div class="box">
+      <div class="row"><span class="l">Date</span><span class="v">{{ inv.created_at|date:"d-m-Y" }}</span><span class="a">تاريخ</span></div>
+      <div class="row"><span class="l">Invoice</span><span class="v">{{ inv.number }}</span><span class="a">رقم الفاتورة</span></div>
+      <div class="row"><span class="l">Time</span><span class="v">{{ inv.created_at|date:"h:i A" }}</span><span class="a">زمن</span></div>
+    </div>
+  </div>
+
+  <table class="t items">
+    <thead><tr>
+      <th>NO.<br>ر.م</th><th style="text-align:left">DESCRIPTION<br>تفصيل</th><th>QTY<br>الكمية</th><th>KARAT<br>العيار</th>
+      <th>GOLD<br>WEIGHT<br>وزن الذهب</th><th>M. C.<br>سعر<br>المصنعية</th><th>GOLD<br>RATE<br>سعر<br>الذهب</th>
+      <th>STONE<br>WEIGHT<br>وزن الحجر</th><th>STONE<br>AMOUNT<br>كمية الحجر</th><th>TOTAL<br>AMOUNT<br>سعر الإجمالي</th>
+    </tr></thead>
+    <tbody>
+      {% for i in items %}
+      <tr><td>{{ forloop.counter }}</td><td class="d">{{ i.description }}</td><td>{{ i.qty }}</td><td>{{ i.karat }}</td>
+        <td>{{ i.weight|floatformat:3 }}</td><td>{{ i.making_charge|floatformat:3 }}</td><td>{{ i.gold_rate|floatformat:3 }}</td>
+        <td>{{ i.stone_weight|floatformat:2 }}</td><td>{{ i.stone_amount|floatformat:3 }}</td><td>{{ i.total_amount|floatformat:"3g" }}</td></tr>
+      {% endfor %}
+      {% for _ in blank_rows %}<tr class="fill"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+      <tr class="tot"><td colspan="2">TOTAL</td><td>{{ items|length }}</td><td></td><td>{{ total_weight|floatformat:3 }}</td><td></td><td></td>
+        <td>{{ total_stone_weight|floatformat:2 }}</td><td>{{ total_stone_amount|floatformat:3 }}</td><td>{{ inv.net_total|floatformat:"3g" }}</td></tr>
+    </tbody>
+  </table>
+  <div class="net">
+    <div class="lbl">Net Value in Word<br>المبلغ الاجمالي بالاحرف</div>
+    <div class="w">{{ words }}</div>
+    <div class="n">{{ inv.net_total|floatformat:"3g" }}</div>
+  </div>
+
+  <div class="notes">
+    <div>*مراجعة وزارة التجارة والصناعة خلال خمسة ايام عمل</div>
+    <div>*البضاعة المباعة ترد و تستبدل خلال ٢٤ ساعة بشرط اثبات خيار الرد</div>
+    <div>*بفاتورة الشراء ان تكون السلعة بنفس حالتها عندالشراء الايكون</div>
+  </div>
+  <div class="pay">{{ inv.get_payment_method_display|upper }} &nbsp; {{ inv.net_total|floatformat:"3g" }} KD</div>
+  <div class="by">Sales By: {{ inv.sales_by }}<br><span class="ar">المستفيد الفعلي: {{ inv.beneficiary }}</span></div>
+
+  <div class="kyc">
+    <div class="ids">
+      {% if inv.id_front %}<img src="{% url 'civil_image' inv.pk 'front' %}" alt="Civil ID front">{% endif %}
+      {% if inv.id_back %}<img src="{% url 'civil_image' inv.pk 'back' %}" alt="Civil ID back">{% endif %}
+    </div>
+    <div class="form">
+      <h3>Know Your Customer (KYC) / نموذج اعرف عميلك</h3>
+      <div class="q">Purpose(s) of purchase &nbsp; سبب الشراء</div>
+      <div class="opts"><span>☐ Investment / الاستثمار</span><span>☐ Gift to Friend/Family / هدايا للأصدقاء أو العائلة</span><span>☐ Saving / ادخار</span><span>☐ Other / أخرى:</span></div>
+      <div class="q">Source of fund &nbsp; مصدر الأموال</div>
+      <div class="opts"><span>☐ Salary / راتب</span><span>☐ Bank Financing / تمويل بنكي</span><span>☐ Business Income / دخل تجاري</span><span>☐ Inheritance / Gift / ميراث / هدية</span></div>
+      <div class="q">Are you or any of your relatives a Politically Exposed Person (PEP)?<br>هل أنت أو أحد أقاربك من الأشخاص المعرضين سياسياً (PEP)؟</div>
+      <div class="opts"><span>☐ Yes - I am or a relative / نعم - أنا أو أحد الأقارب</span><span>☐ No / لا</span></div>
+      <div class="conf">أؤكد أن هذه الإجابات صحيحة وأنا مسؤول عن دقتها.<br>I confirm these answers are correct and I am responsible for their accuracy.</div>
+    </div>
+  </div>
+
+  <div class="sign"><div>توقيع معتمد<br>Authorized Signature</div><div>توقيع العميل<br>Customer Signature</div></div>
+</div>
+
+
+<script>
+(function () {
+  var sheet = document.querySelector('.sheet');
+  var PAGE_W = 733, PAGE_H = 1050;           /* A4 minus 8mm margins, in CSS px */
+  function fit() {
+    sheet.style.zoom = 1; sheet.style.width = PAGE_W + 'px'; sheet.style.padding = '0'; sheet.style.border = '0';
+    var h = sheet.scrollHeight;
+    if (h > PAGE_H) {
+      var z = PAGE_H / h;
+      sheet.style.zoom = z;
+      sheet.style.width = (PAGE_W / z) + 'px';   /* keep full page width after shrinking */
+    }
+  }
+  function reset() { sheet.style.zoom = ''; sheet.style.width = ''; sheet.style.padding = ''; sheet.style.border = ''; }
+  window.addEventListener('beforeprint', fit);
+  window.addEventListener('afterprint', reset);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "invoices/base.html" %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<h1>Invoices</h1>
+<form method="get" class="card searchbar">
+  <input name="q" value="{{ q }}" placeholder="Search by invoice number, name, civil ID or phone" aria-label="Search invoices">
+  <button type="submit">Search</button>
+  {% if q %}<a class="btn alt" href="{% url 'invoice_list' %}">Clear</a>{% endif %}
+</form>
+<div class="card" style="padding:6px 10px;overflow-x:auto">
+  <table class="list">
+    <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th style="text-align:right">Total (KD)</th></tr></thead>
+    <tbody>
+    {% for inv in invoices %}
+    <tr>
+      <td class="num"><a href="{% url 'invoice_detail' inv.pk %}">{{ inv.number }}</a></td>
+      <td>{{ inv.created_at|date:"d-m-Y" }}</td>
+      <td>{{ inv.customer_name }}</td>
+      <td class="amt">{{ inv.net_total|floatformat:"3g" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="empty">
+      {% if q %}<p class="muted">No invoices match "{{ q }}".</p>
+      {% else %}<p class="muted">No invoices yet.</p><a class="btn" href="{% url 'invoice_create' %}">Create the first invoice</a>{% endif %}
+    </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
